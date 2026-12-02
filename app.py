@@ -242,8 +242,8 @@ with st.expander("How to use this map", expanded=True):
    and **«** to close it again.
 3. **Hover over or tap** a line or area to see details (country, year built, length; river, lake or state name).
 4. **Zoom** with the **+ / −** buttons or by scrolling, and **drag** the map to move around.
-   **On a phone** the map is locked so you can scroll the page: turn on **Unlock map** (just above the map)
-   to drag, pinch and tap it, and turn it off again to scroll.
+   **On a phone** the map is locked so you can scroll the page: turn on the **Unlock map** switch
+   (floating at the bottom of the screen) to drag, pinch and tap it, and turn it off again to scroll.
 
 **What to look for:** railroads built **before 1891 are red**. There is only one, in Mozambique,
 so railroads came after the borders were drawn. Lines built in the selected year are drawn **thicker**.
@@ -255,6 +255,14 @@ unlock = st.toggle("Unlock map (move and zoom)", value=False, key="map_unlock",
                    help="On a phone, turn this on to drag and pinch the map; turn it off to scroll the page again.")
 st.markdown(
     "<style>@media (min-width: 641px){.st-key-map_unlock{display:none !important;}}"
+    # on phones the switch floats at the bottom of the screen, so it can be flipped from anywhere on the page
+    "@media (max-width: 640px){.st-key-map_unlock{position:fixed !important;bottom:18px;left:50%;"
+    "transform:translateX(-50%);z-index:999990;width:auto !important;background:#FFFFFF;"
+    "padding:6px 14px 2px 14px;border-radius:22px;border:1.5px solid #C5050C;"
+    "box-shadow:0 2px 8px rgba(0,0,0,0.25);white-space:nowrap;}"
+    ".st-key-map_unlock p{font-size:14px !important;font-weight:600;color:#333333;}"
+    # extra room at the bottom of the page so the floating switch never hides the last lines
+    "[data-testid='stMainBlockContainer']{padding-bottom:90px !important;}}"
     + ("" if unlock else
        "@media (max-width: 640px){.st-key-map_box iframe{pointer-events:none !important;}}")
     + "</style>",
