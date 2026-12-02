@@ -1,0 +1,10 @@
+# UW-Madison digital palette (brand.wisc.edu)
+[theme]
+base = "light"
+primaryColor = "#C5050C"              # Badger Red: slider, checkboxes, focus
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F7F7F7"  # Light Gray: sidebar
+textColor = "#333333"                 # Text Dark Gray
+
+[browser]
+gatherUsageStats = false
