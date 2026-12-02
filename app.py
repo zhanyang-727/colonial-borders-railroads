@@ -241,13 +241,26 @@ with st.expander("How to use this map", expanded=True):
    precolonial states, ethnic groups, ports). On a phone, tap **»** at the top left to open it
    and **«** to close it again.
 3. **Hover over or tap** a line or area to see details (country, year built, length; river, lake or state name).
-4. **Zoom** with the **+ / −** buttons or by scrolling or pinching, and **drag** the map to move around.
+4. **Zoom** with the **+ / −** buttons or by scrolling, and **drag** the map to move around.
+   **On a phone** the map is locked so you can scroll the page: turn on **Unlock map** (just above the map)
+   to drag, pinch and tap it, and turn it off again to scroll.
 
 **What to look for:** railroads built **before 1891 are red**. There is only one, in Mozambique,
 so railroads came after the borders were drawn. Lines built in the selected year are drawn **thicker**.
 """
     )
-map_area = st.container()
+# Phones only: the map is locked by default so swiping over it scrolls the page.
+# The switch is hidden on computers, where the map always responds.
+unlock = st.toggle("Unlock map (move and zoom)", value=False, key="map_unlock",
+                   help="On a phone, turn this on to drag and pinch the map; turn it off to scroll the page again.")
+st.markdown(
+    "<style>@media (min-width: 641px){.st-key-map_unlock{display:none !important;}}"
+    + ("" if unlock else
+       "@media (max-width: 640px){.st-key-map_box iframe{pointer-events:none !important;}}")
+    + "</style>",
+    unsafe_allow_html=True,
+)
+map_area = st.container(key="map_box")
 year = st.select_slider("Year (click or slide to a time point)", options=TIME_POINTS, value=YEAR_START)
 # labelled time points under the axis (the slider spaces its options evenly)
 st.markdown(
