@@ -19,10 +19,28 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="auto",   # open on computers, collapsed on phones
 )
+SIDEBAR_PX = 200   # fixed, narrowest width Streamlit allows; users cannot drag it wider
 st.markdown(
     "<style>"
-    # wider layer panel on computers only; on phones Streamlit's own collapsible panel is kept
-    "@media (min-width: 900px){section[data-testid='stSidebar']{min-width:370px;max-width:370px;}}"
+    # fixed narrow layer panel; the drag-to-resize handle is removed
+    f"section[data-testid='stSidebar']{{width:{SIDEBAR_PX}px !important;min-width:{SIDEBAR_PX}px !important;"
+    f"max-width:{SIDEBAR_PX}px !important;}}"
+    "div:has(> [data-testid='stSidebarResizeHandle']),[data-testid='stSidebarResizeHandle']{display:none !important;}"
+    "[data-testid='stSidebarContent']{padding:0 !important;}"
+    "[data-testid='stSidebarUserContent']{padding:0.25rem 0.75rem 1rem 0.75rem !important;}"
+    "[data-testid='stSidebarHeader']{padding:0.6rem 0.8rem 0 0.8rem !important;height:auto !important;}"
+    # swatch and checkbox stay on one row, also on phones (Streamlit would stack them)
+    "section[data-testid='stSidebar'] [data-testid='stHorizontalBlock']{flex-wrap:nowrap !important;gap:0.45rem !important;}"
+    "section[data-testid='stSidebar'] [data-testid='stColumn']{min-width:0 !important;}"
+    "section[data-testid='stSidebar'] [data-testid='stColumn']:first-child{flex:0 0 24px !important;width:24px !important;}"
+    "section[data-testid='stSidebar'] [data-testid='stVerticalBlock']{gap:0.15rem !important;}"
+    "section[data-testid='stSidebar'] [data-testid='stCheckbox'] p{font-size:13px !important;line-height:1.25;white-space:normal !important;}"
+    # show full layer names (Streamlit cuts long labels with "...")
+    "section[data-testid='stSidebar'] [data-testid='stCheckbox'] [data-testid='stMarkdownContainer']"
+    "{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;}"
+    "section[data-testid='stSidebar'] h4{font-size:15px !important;padding:0 0 0.2rem 0 !important;}"
+    "section[data-testid='stSidebar'] .layer-group{font-size:12px;font-weight:700;color:#C5050C;"
+    "text-transform:uppercase;letter-spacing:0.04em;margin:0.55rem 0 0.1rem 0;}"
     "div[data-testid='stSliderTickBar']{display:none;}"
     # on phones: smaller year labels so all time points fit under the axis
     "@media (max-width: 640px){.timepoint-label{font-size:8px !important;}}"
@@ -154,43 +172,44 @@ def title_html(year, snapshot):
 # --------------------------------------------------------------------------- left-side legend / layer index
 LAYERS = {
     "Railroads": [
-        ("rail", "Railroads built (by period)", dict(kind="line", colour="#54278F", width=4), True),
-        ("placebo", "Planned lines (1916/1922, never built)", dict(kind="dash", colour="#E6851E", width=3), False),
-        ("emst", "EMST network (colonial nodes)", dict(kind="line", colour="#8C8C8C", width=2), False),
+        ("rail", "Railroads built", dict(kind="line", colour="#54278F", width=4), True),
+        ("placebo", "Planned, never built", dict(kind="dash", colour="#E6851E", width=3), False),
+        ("emst", "EMST network", dict(kind="line", colour="#8C8C8C", width=2), False),
     ],
     "Water": [
-        ("rivers_major", "Major rivers (top 10)", dict(kind="line", colour="#1C6DB0", width=4), True),
+        ("rivers_major", "Major rivers", dict(kind="line", colour="#1C6DB0", width=4), True),
         ("rivers_minor", "Other rivers", dict(kind="line", colour="#6BAED6", width=2), False),
         ("lakes", "Lakes", dict(kind="fill", colour="#9ECAE1", edge="#4A90C2"), True),
     ],
     "Political": [
-        ("borders", "Borders over time", dict(kind="line", colour="#222222", width=3), True),
+        ("borders", "Borders", dict(kind="line", colour="#222222", width=3), True),
         ("pcs", "Precolonial states", dict(kind="fill", colour="#E8D9B5", edge="#B89B5E"), True),
-        ("ethnic", "Ethnic groups (Murdock)", dict(kind="dash", colour="#8C6D46", width=2), False),
+        ("ethnic", "Ethnic groups", dict(kind="dash", colour="#8C6D46", width=2), False),
     ],
     "Economy": [
-        ("ports", "Ports and natural harbors", dict(kind="point", colour="#2E7D4F"), False),
+        ("ports", "Ports", dict(kind="point", colour="#2E7D4F"), False),
     ],
 }
 
 
 def swatch(spec):
+    # margins line each symbol up with the middle of its checkbox
     if spec["kind"] == "fill":
-        return (f'<div style="margin-top:6px;width:30px;height:16px;background:{spec["colour"]};'
+        return (f'<div style="margin-top:12px;width:22px;height:13px;background:{spec["colour"]};'
                 f'border:1.5px solid {spec["edge"]};"></div>')
     if spec["kind"] == "point":
-        return (f'<div style="margin:6px 0 0 8px;width:13px;height:13px;border-radius:50%;'
+        return (f'<div style="margin:13px 0 0 5px;width:11px;height:11px;border-radius:50%;'
                 f'background:{spec["colour"]};border:1.5px solid white;box-shadow:0 0 0 1px {spec["colour"]};"></div>')
     style = "dashed" if spec["kind"] == "dash" else "solid"
-    return f'<div style="margin-top:13px;width:30px;border-top:{spec["width"]}px {style} {spec["colour"]};"></div>'
+    top = 19 - spec["width"] // 2
+    return f'<div style="margin-top:{top}px;width:22px;border-top:{spec["width"]}px {style} {spec["colour"]};"></div>'
 
 
 with st.sidebar:
-    st.markdown("### Map layers")
-    st.caption("Tick a layer to show it. The year slider is under the map.")
+    st.markdown("#### Map layers")
     show = {}
     for group, layers in LAYERS.items():
-        st.markdown(f"**{group}**")
+        st.markdown(f'<div class="layer-group">{group}</div>', unsafe_allow_html=True)
         for key, label, spec, default in layers:
             c1, c2 = st.columns([1, 6], vertical_alignment="top")
             c1.markdown(swatch(spec), unsafe_allow_html=True)
@@ -198,11 +217,11 @@ with st.sidebar:
             if key == "rail":
                 st.markdown(
                     "".join(
-                        f'<div style="display:flex;align-items:center;margin:0 0 2px 46px;font-size:13px;">'
-                        f'<div style="width:26px;border-top:4px solid {c};margin-right:8px;"></div>{lab}</div>'
+                        f'<div style="display:flex;align-items:center;margin:0 0 1px 31px;font-size:12px;">'
+                        f'<div style="width:18px;border-top:4px solid {c};margin-right:6px;"></div>{lab}</div>'
                         for _, lab, c in PERIODS
                     )
-                    + '<div style="margin:2px 0 10px 46px;font-size:12px;color:#666;">Thick line = built in the selected year</div>',
+                    + '<div style="margin:1px 0 4px 31px;font-size:11px;color:#666;">Thick = built that year</div>',
                     unsafe_allow_html=True,
                 )
 
@@ -219,7 +238,8 @@ with st.expander("How to use this map", expanded=True):
    Railroads appear in the year they were built, and the borders switch to the matching snapshot
    (1887, 1895, 1902 colonial partition; 1960 national borders).
 2. **Turn layers on or off** in the **left panel** (railroads, planned lines, rivers, lakes,
-   precolonial states, ethnic groups, ports). On a phone, tap **»** at the top left to open it.
+   precolonial states, ethnic groups, ports). On a phone, tap **»** at the top left to open it
+   and **«** to close it again.
 3. **Hover over or tap** a line or area to see details (country, year built, length; river, lake or state name).
 4. **Zoom** with the **+ / −** buttons or by scrolling or pinching, and **drag** the map to move around.
 
