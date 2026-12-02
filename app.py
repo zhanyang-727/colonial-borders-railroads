@@ -14,10 +14,19 @@ import streamlit as st
 from branca.element import MacroElement, Template
 from streamlit_folium import st_folium
 
-st.set_page_config(page_title="Railroads and Colonial Borders in Africa", layout="wide")
+st.set_page_config(
+    page_title="Railroads and Colonial Borders in Africa",
+    layout="wide",
+    initial_sidebar_state="auto",   # open on computers, collapsed on phones
+)
 st.markdown(
-    "<style>section[data-testid='stSidebar']{min-width:370px;max-width:370px;}"
-    "div[data-testid='stSliderTickBar']{display:none;}</style>",
+    "<style>"
+    # wider layer panel on computers only; on phones Streamlit's own collapsible panel is kept
+    "@media (min-width: 900px){section[data-testid='stSidebar']{min-width:370px;max-width:370px;}}"
+    "div[data-testid='stSliderTickBar']{display:none;}"
+    # on phones: smaller year labels so all time points fit under the axis
+    "@media (max-width: 640px){.timepoint-label{font-size:8px !important;}}"
+    "</style>",
     unsafe_allow_html=True,
 )
 
@@ -134,10 +143,10 @@ def title_html(year, snapshot):
     border_txt = "none yet (before 1887)" if snapshot is None else (
         "national borders, 1960" if snapshot == 1960 else f"colonial borders as of {snapshot}")
     return f"""
-    <div style="background:rgba(255,255,255,0.92);padding:6px 10px;border-radius:4px;
+    <div class="map-title" style="background:rgba(255,255,255,0.92);padding:6px 10px;border-radius:4px;
                 box-shadow:0 1px 4px rgba(0,0,0,0.3);font-family:sans-serif;">
-      <div style="font-size:16px;font-weight:bold;">Railroads and colonial borders in Africa, {year}</div>
-      <div style="font-size:12px;color:#444;">Borders shown: {border_txt}</div>
+      <div class="map-title-main" style="font-size:16px;font-weight:bold;">Railroads and colonial borders in Africa, {year}</div>
+      <div class="map-title-sub" style="font-size:12px;color:#444;">Borders shown: {border_txt}</div>
     </div>
     """
 
@@ -196,11 +205,28 @@ with st.sidebar:
                     + '<div style="margin:2px 0 10px 46px;font-size:12px;color:#666;">Thick line = built in the selected year</div>',
                     unsafe_allow_html=True,
                 )
+
     st.divider()
     st.caption("This website was built with Claude Opus 5.5 (Anthropic).")
 
 # --------------------------------------------------------------------------- page layout: map on top, slider below
 st.markdown("### Railroads, geography and colonial borders in Africa, 1880-1960")
+
+with st.expander("How to use this map", expanded=True):
+    st.markdown(
+        """
+1. **Pick a year** on the time axis **under the map**: click a year or slide the dot.
+   Railroads appear in the year they were built, and the borders switch to the matching snapshot
+   (1887, 1895, 1902 colonial partition; 1960 national borders).
+2. **Turn layers on or off** in the **left panel** (railroads, planned lines, rivers, lakes,
+   precolonial states, ethnic groups, ports). On a phone, tap **»** at the top left to open it.
+3. **Hover over or tap** a line or area to see details (country, year built, length; river, lake or state name).
+4. **Zoom** with the **+ / −** buttons or by scrolling or pinching, and **drag** the map to move around.
+
+**What to look for:** railroads built **before 1891 are red**. There is only one, in Mozambique,
+so railroads came after the borders were drawn. Lines built in the selected year are drawn **thicker**.
+"""
+    )
 map_area = st.container()
 year = st.select_slider("Year (click or slide to a time point)", options=TIME_POINTS, value=YEAR_START)
 # labelled time points under the axis (the slider spaces its options evenly)
@@ -209,7 +235,7 @@ st.markdown(
     + "".join(
         f"<div style='display:flex;flex-direction:column;align-items:center;width:0;'>"
         f"<div style='width:1px;height:7px;background:{'#C5050C' if y == year else '#999'};'></div>"
-        f"<div style='font-size:11px;margin-top:2px;white-space:nowrap;"
+        f"<div class='timepoint-label' style='font-size:11px;margin-top:2px;white-space:nowrap;"
         f"color:{'#C5050C' if y == year else '#555'};font-weight:{700 if y == year else 400};'>{y}</div></div>"
         for y in TIME_POINTS
     )
@@ -226,19 +252,6 @@ st.caption(
     "centre. Basemap: Esri World Light Gray Canvas (Esri, HERE, Garmin, © OpenStreetMap contributors)."
 )
 
-with st.expander("How to use this map", expanded=True):
-    st.markdown(
-        """
-1. **Pick a year** on the time axis **under the map**: click a year or slide the dot.
-   Railroads appear in the year they were built, and the borders switch to the matching snapshot
-   (1887, 1895, 1902 colonial partition; 1960 national borders).
-2. **Turn layers on or off** in the **left panel** (railroads, planned lines, rivers, lakes,
-   precolonial states, ethnic groups, ports). On a phone, tap **»** at the top left to open it.
-3. **Hover over or tap** a line or area to see details (country, year built, length; river, lake or state name).
-4. **Zoom** with the **+ / −** buttons or by scrolling or pinching, and **drag** the map to move around.
-.
-"""
-    )
 # --------------------------------------------------------------------------- data for this year
 rail_all = load("rail_built")
 rail_now = subset(rail_all, lambda p: p["year_built"] <= year)
@@ -265,7 +278,11 @@ folium.TileLayer(   # free, no API key needed
 m.add_child(FitAfrica())
 m.get_root().header.add_child(folium.Element(
     "<style>.leaflet-control-attribution{font-size:10px !important;line-height:1.3;}"
-    ".leaflet-control-scale-line{font-size:11px;}</style>"
+    ".leaflet-control-scale-line{font-size:11px;}"
+    # small screens (phones): compact title so it does not run into the north arrow
+    "@media (max-width: 600px){.map-title{max-width:220px;padding:4px 7px !important;}"
+    ".map-title-main{font-size:12px !important;}.map-title-sub{font-size:10px !important;}"
+    ".leaflet-control-attribution{font-size:8px !important;}}</style>"
 ))
 
 # polygons first, then lines, then points
